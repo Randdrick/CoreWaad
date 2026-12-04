@@ -51,22 +51,22 @@ namespace WaadRealmServer
         public static void InitHandlers()
         {
             PHandlers.Clear();
-            PHandlers[WorkerServerOpcodes.ICMSG_REGISTER_WORKER]                  = (ws, p) => ws.HandleRegisterWorker(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_WOW_PACKET]                       = (ws, p) => HandleWoWPacket(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_LOGIN_RESULT]              = (ws, p) => ws.HandlePlayerLoginResult(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_LOGOUT]                    = (ws, p) => ws.HandlePlayerLogout(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_TELEPORT_REQUEST]                 = (ws, p) => ws.HandleTeleportRequest(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_ERROR_HANDLER]                    = (ws, p) => HandleError(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_SWITCH_SERVER]                    = (ws, p) => HandleSwitchServer(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_SAVE_ALL_PLAYERS]                 = (ws, p) => HandleSaveAllPlayers(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_TRANSPORTER_MAP_CHANGE]           = (ws, p) => HandleTransporterMapChange(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_TELEPORT]                  = (ws, p) => HandlePlayerTeleport(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_CREATE_PLAYER]                    = (ws, p) => HandleCreatePlayerResult(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_INFO]                      = (ws, p) => HandlePlayerInfo(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_CHANNEL_ACTION]                   = (ws, p) => HandleChannelAction(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_CHANNEL_UPDATE]                   = (ws, p) => HandleChannelUpdate(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_REGISTER_WORKER] = (ws, p) => ws.HandleRegisterWorker(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_WOW_PACKET] = (ws, p) => HandleWoWPacket(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_LOGIN_RESULT] = (ws, p) => ws.HandlePlayerLoginResult(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_LOGOUT] = (ws, p) => ws.HandlePlayerLogout(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_TELEPORT_REQUEST] = (ws, p) => ws.HandleTeleportRequest(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_ERROR_HANDLER] = (ws, p) => HandleError(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_SWITCH_SERVER] = (ws, p) => HandleSwitchServer(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_SAVE_ALL_PLAYERS] = (ws, p) => HandleSaveAllPlayers(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_TRANSPORTER_MAP_CHANGE] = (ws, p) => HandleTransporterMapChange(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_TELEPORT] = (ws, p) => HandlePlayerTeleport(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_CREATE_PLAYER] = (ws, p) => HandleCreatePlayerResult(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_PLAYER_INFO] = (ws, p) => HandlePlayerInfo(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_CHANNEL_ACTION] = (ws, p) => HandleChannelAction(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_CHANNEL_UPDATE] = (ws, p) => HandleChannelUpdate(p);
             PHandlers[WorkerServerOpcodes.ICMSG_CHANNEL_LFG_DUNGEON_STATUS_REPLY] = (ws, p) => HandleChannelLFGDungeonStatusReply(p);
-            PHandlers[WorkerServerOpcodes.ICMSG_REALM_PING_STATUS]                = (ws, p) => ws.HandlePong(p);
+            PHandlers[WorkerServerOpcodes.ICMSG_REALM_PING_STATUS] = (ws, p) => ws.HandlePong(p);
         }
 
         private void HandlePong(WorldPacket p)
@@ -295,6 +295,7 @@ namespace WaadRealmServer
             // 7. Traitement et nettoyage communs pour tous les cas d'échec            
             if (session != null)
             {
+                session.GetSocket()?.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [resultCode]);
                 session.ClearCurrentPlayer();
                 session.ClearServers();
             }
@@ -456,7 +457,7 @@ namespace WaadRealmServer
             
             session.SetNextServer();
             
-            var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_PLAYER_LOGIN, 64);
+            var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_PLAYER_LOGIN, 73);
             data.WriteUInt32(guid);
             data.WriteUInt32(mapid);
             data.WriteUInt32(instanceid);

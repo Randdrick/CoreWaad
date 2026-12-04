@@ -50,6 +50,8 @@ public sealed class ClusterClientSocket : Socket
 
     public override void OnDisconnect()
     {
+        _opcode = 0;      // Reset !!
+        _remaining = 0;   // Reset !!
         Authenticated = false;
         _owner?.OnSocketDisconnected(this);
         CLog.Warning("[ClusterInterface]", R_W_CLUSTER_CONNECTION_LOST);
@@ -63,11 +65,19 @@ public sealed class ClusterClientSocket : Socket
         {
             if (_opcode == 0)
             {
-                if (buffer.GetSize() < 6)
+                if (buffer.GetContiguousBytes() < 6)
                     return;
 
                 _opcode = buffer.ReadUInt16();
                 _remaining = buffer.ReadInt32();
+
+                if (_opcode == 0)
+                {
+                    CLog.Error("[ClusterInterface]", R_E_CLUSTER_INVALID_OPCODE_BUFFER_SIZE, buffer.GetSize());
+                    Disconnect();
+                    return;
+                }
+
                 if (_remaining < 0 || _remaining > 16 * 1024 * 1024)
                 {
                     CLog.Error("[ClusterInterface]", R_E_CLUSTER_INVALID_PACKET_SIZE, _remaining);
@@ -76,7 +86,7 @@ public sealed class ClusterClientSocket : Socket
                 }
             }
 
-            if (buffer.GetSize() < _remaining)
+            if (buffer.GetSize() < (uint)_remaining)
                 return;
 
             var packet = new WorldPacket(_opcode, _remaining);
@@ -86,9 +96,9 @@ public sealed class ClusterClientSocket : Socket
                 packet.Append(payload, payload.Length);
             }
 
+            _owner?.QueuePacket(packet);
             _opcode = 0;
             _remaining = 0;
-            _owner?.QueuePacket(packet);
         }
     }
 }
@@ -249,7 +259,7 @@ public sealed class ClusterInterface : IDisposable
         _socket = socket;
         _registered = false;
         _connectTimestampMs = Environment.TickCount64;
-        SendAuthReply();
+        // SendAuthReply();
     }
 
     // ISMSG_AUTH_REQUEST: le RealmServer annonce sa build ; on répond avec la clé partagée hashée.
@@ -322,11 +332,16 @@ public sealed class ClusterInterface : IDisposable
         }
     }
 
+    // Cartes continentales hébergées (Azeroth, Kalimdor, Outreterre, Norfendre, Ebon Hold) ; le realm y crée une instance chacune.
+    private static readonly uint[] HostedMainMaps = [0, 1, 530, 571, 609];
+
     private void RegisterWorker()
     {
-        var packet = new WorldPacket((ushort)WorkerServerOpcodes.ICMSG_REGISTER_WORKER, 12);
+        var packet = new WorldPacket((ushort)WorkerServerOpcodes.ICMSG_REGISTER_WORKER, 12 + HostedMainMaps.Length * 4);
         packet.WriteUInt32((uint)Master.REVISION);
-        packet.WriteUInt32(0);
+        packet.WriteUInt32((uint)HostedMainMaps.Length);
+        foreach (uint mapId in HostedMainMaps)
+            packet.WriteUInt32(mapId);
         packet.WriteUInt32(0);
         SendPacket(packet);
         packet.Dispose();
@@ -337,6 +352,8 @@ public sealed class ClusterInterface : IDisposable
         try
         {
             var opcode = (WorkerServerOpcodes)packet.GetOpcode();
+            CLog.Debug("[ClusterInterface]", R_D_CLUSTER_PACKET_RECEIVED, opcode, (ushort)opcode, packet.Size);
+
             if (PHandlers.TryGetValue(opcode, out var handler))
                 handler(this, packet);
             else
@@ -461,12 +478,22 @@ public sealed class ClusterInterface : IDisposable
             return;
         }
 
-        lock (session.SyncRoot)
+        try
         {
-            if (session.IsDisposed || session.IsDisconnected)
-                return;
-            session.Player = player;
-            player.AddToWorld();
+            lock (session.SyncRoot)
+            {
+                if (session.IsDisposed || session.IsDisconnected)
+                    return;
+                session.Player = player;
+                player.AddToWorld();
+            }
+        }
+        catch (Exception ex)
+        {
+            CLog.Error("[ClusterInterface]", "Échec AddToWorld session {0}, guid {1} : {2}", session.SessionId, player.Guid, ex);
+            DestroySession(session.SessionId);
+            SendPlayerLoginResult(player.Guid, session.SessionId, LoginErrorCode.CHAR_LOGIN_FAILED);
+            return;
         }
         CLog.Success("[ClusterInterface]", R_S_CLUSTER_SESSION_PLAYER_CONNECTED,
             session.SessionId, player.Name, player.Guid, session.MapId, session.InstanceId);

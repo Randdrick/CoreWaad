@@ -65,10 +65,24 @@ namespace WaadRealmServer
                         break;
                     _cmd = GetReadBuffer().ReadUInt16();
                     _remaining = GetReadBuffer().ReadInt32();
+
+                    // Vérification immédiate de l'opcode nul après lecture
+                    if (_cmd == 0)
+                    {
+                        CLog.Error("[WorkerServerSocket]", R_E_WORKSRVSOC_INVALID_OPCODE, GetReadBuffer().GetSize());
+                        Disconnect();
+                        return;
+                    }
+
+                    if (_remaining < 0 || _remaining > 16 * 1024 * 1024)
+                    {
+                        CLog.Error("[WorkerServerSocket]", R_E_WORKSRVSOC_INVALID_PACKET_SIZE, _remaining);
+                        Disconnect();
+                        return;
+                    }
                 }
                 if (_remaining > 0 && GetReadBuffer().GetSize() < _remaining)
                     break;
-
                 if (_cmd == (ushort)WorkerServerOpcodes.ICMSG_WOW_PACKET)
                 {
                     uint sid = GetReadBuffer().ReadUInt32();
@@ -190,12 +204,20 @@ namespace WaadRealmServer
             var workerServer = Interlocked.Exchange(ref _ws, null);
             if (workerServer != null)
                 ClusterMgr.Instance.OnServerDisconnect(workerServer);
+
+            _cmd = 0;
+            _remaining = 0;
+            _authenticated = false;
         }
 
         protected override void OnConnect()
         {
             // First call base to set m_connected = true and setup IOCP
             base.OnConnect();
+
+            _cmd = 0;
+            _remaining = 0;
+            _authenticated = false;
 
             var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_AUTH_REQUEST, 4);
             data.WriteUInt32((uint)REVISION);

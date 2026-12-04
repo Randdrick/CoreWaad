@@ -22,8 +22,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using WaadShared;
 using WaadShared.Database;
+using static DBCStores;
 
 namespace WaadWorldServer;
 
@@ -33,6 +33,7 @@ public sealed class ItemPrototype
     public uint Class { get; init; }
     public uint SubClass { get; init; }
     public string Name { get; init; } = string.Empty;
+    public string Name1 => Name;
     public uint DisplayInfoId { get; init; }
     public uint Quality { get; init; }
     public uint Flags { get; init; }
@@ -82,6 +83,13 @@ public sealed class ItemPrototype
     public uint ExistingDuration { get; init; }
     public uint ItemLimitCategory { get; init; }
     public uint HolidayId { get; init; }
+
+    // Additional properties for World Server
+    public string LowercaseName { get; set; } = string.Empty;
+    public object GossipScript { get; set; }
+    public uint FoodType { get; set; }
+    public int ForcedPetId { get; set; } = -1;
+    public ItemExtendedCostEntry ExtendedCost { get; set; }
 
     public bool IsContainer => InventoryType == 18 && ContainerSlots > 0;
     public bool IsEquipment => InventoryType is >= 1 and <= 24;

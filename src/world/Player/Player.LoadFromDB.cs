@@ -228,6 +228,13 @@ public sealed partial class Player
         Health = LoadHealth;
         Mana = LoadMana;
 
+        if (!objectMgr.TryGetPlayerCreateInfo(Race, Class, out PlayerCreateInfo createInfo))
+        {
+            CLog.Error("[Player]", string.Format(W_E_PLAYER_INVALID_RACE_CLASS, Guid, Race, Class));
+            return false;
+        }
+        ApplyCreateInfoFields(createInfo);
+
         TalentResetTimes = f.NextUInt32();
         FirstLogin = f.NextBool();
         RenamePending = f.NextBool();

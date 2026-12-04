@@ -228,6 +228,11 @@ public static partial class DBCStores
     public const int COOLDOWN_DURATION = 2;
 
     public static ref DBCStorage<object> DbcQuestFactionReward => ref dbcQuestFactionReward;
+    public static ref DBCStorage<SpellEntry> DbcSpell => ref dbcSpell;
+    public static ref DBCStorage<SpellDuration> DbcSpellDuration => ref dbcSpellDuration;
+    public static ref DBCStorage<SpellRange> DbcSpellRange => ref dbcSpellRange;
+    public static ref DBCStorage<SpellCastTime> DbcSpellCastTime => ref dbcSpellCastTime;
+    public static ref DBCStorage<ItemExtendedCostEntry> DbcItemExtendedCost => ref dbcItemExtendedCost;
 
     /// <summary>
     /// Valide qu'une race existe dans ChrRaces.dbc

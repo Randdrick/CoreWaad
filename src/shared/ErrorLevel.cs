@@ -540,6 +540,9 @@ public static class WorkerServerSocket
 {
     public const string R_N_WORKSRVSOC = "Réponse à l'authentification. Le serveur est {0} ; build {1}";
     public const string R_E_WORKSRVSOC_BUILD_MISMATCH = "Supression du serveur pour cause de révision incorrecte (worker r{0} / realm r{1})";
+    public const string R_E_WORKSRVSOC_INVALID_PACKET_SIZE = "Taille de paquet invalide: {0}.";
+    public const string R_E_WORKSRVSOC_INVALID_OPCODE = "Opcode nul détecté ! Buffer size: {0}.";
+    public const string R_E_WORKSRVSOC_INVALID_REGISTER_WORKER_PACKET = "Format de paquet ICMSG_REGISTER_WORKER invalide !";
 }
 
 public static class Master
@@ -629,6 +632,7 @@ public static class ClusterInterface
     public const string R_D_CLUSTER_INSTANCE_CREATED = "Instance {0} créée sur la carte {1}.";
     public const string R_D_CLUSTER_SESSION_REGISTERED = "Session {0} enregistrée pour le joueur {1} (carte {2}, instance {3}), chargement en cours.";
     public const string R_D_CLUSTER_PACKET_FORWARDED = "Transfert {0} vers le client (session {1}).";
+    public const string R_D_CLUSTER_PACKET_RECEIVED = "Paquet reçu: opcode={0} (0x{1:X4}), size={2}";
     public const string R_D_CLUSTER_TELEPORT_RESULT = "Résultat téléport session {0}: mapid={1}, instanceid={2}, pos=({3},{4},{5},{6}), mêmeServeur={7}.";
     public const string R_D_CLUSTER_SESSION_DESTROYED = "Session {0} (joueur {1}) détruite.";
     public const string R_D_CLUSTER_TRANSPORTER_MAP_CHANGE = "Changement de carte du transporteur {0} vers {1} ({2},{3},{4}).";
@@ -642,6 +646,7 @@ public static class ClusterInterface
 
     // Error
     public const string R_E_CLUSTER_INVALID_PACKET_SIZE = "Taille de paquet invalide: {0}.";
+    public const string R_E_CLUSTER_INVALID_OPCODE_BUFFER_SIZE = "Taille du buffer de l'opcode trop petite ! Elle doit être égale au moins à : {0}.";
     public const string R_E_CLUSTER_CONNECTION_FAILED = "Impossible de se connecter au serveur de Royaume(s) {0}:{1}.";
     public const string R_E_CLUSTER_AUTH_FAILED = "Authentification refusée par le serveur de Royaume(s).";
     public const string R_E_CLUSTER_REGISTRATION_FAILED = "Enregistrement du worker refusé (build incorrecte). Déconnexion.";

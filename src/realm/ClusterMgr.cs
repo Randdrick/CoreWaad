@@ -223,7 +223,7 @@ public class ClusterMgr : IDisposable
             AddInstanceToMap(mapId, inst); // Utilise la méthode helper
         }
 
-        var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_CREATE_INSTANCE);
+        var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_CREATE_INSTANCE, 8);
         data.WriteUInt32(mapId);
         data.WriteUInt32(inst.InstanceId);
         server.SendPacket(data);
@@ -290,7 +290,7 @@ public class ClusterMgr : IDisposable
             AddInstanceToMap(mapId, inst); // Utilise la méthode helper
         }
 
-        var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_CREATE_INSTANCE);
+        var data = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_CREATE_INSTANCE, 8);
         data.WriteUInt32(mapId);
         data.WriteUInt32(instanceId);
         server.SendPacket(data);

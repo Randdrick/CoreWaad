@@ -80,34 +80,10 @@ public sealed partial class Player
             CharacterPoints2 = 2,
         };
 
-        player.SetUInt32Value(EPlayerFields.PLAYER_FIELD_MAX_LEVEL, (uint)Math.Max(1, WorldConfig.LevelCap));
         player.SetUInt32Value(EPlayerFields.PLAYER_NEXT_LEVEL_XP, 400);
-        uint displayId = request.Race == 10 ? info.DisplayId - request.Gender : info.DisplayId + request.Gender;
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_DISPLAYID, displayId);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_NATIVEDISPLAYID, displayId);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_FACTIONTEMPLATE, info.FactionTemplate);
+        player.ApplyCreateInfoFields(info);
         player.SetUInt32Value(EUnitFields.UNIT_FIELD_HEALTH, info.Health);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXHEALTH, info.Health);
         player.SetUInt32Value(EUnitFields.UNIT_FIELD_POWER1, info.Mana);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER1, info.Mana);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER2, info.Rage);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER3, info.Focus);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER4, info.Energy);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER6, 8);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER7, info.Runic);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_BASE_HEALTH, info.Health);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_BASE_MANA, info.Mana);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_ATTACK_POWER, info.AttackPower);
-        player.SetFloatValue(EObjectFields.OBJECT_FIELD_SCALE_X, 1.0f);
-        player.SetFloatValue(EUnitFields.UNIT_FIELD_BOUNDINGRADIUS, 0.388999998569489f);
-        player.SetFloatValue(EUnitFields.UNIT_FIELD_COMBATREACH, 1.5f);
-
-        player.SetByteValue(EUnitFields.UNIT_FIELD_BYTES_0, 3, GetPowerType(request.Class));
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_STAT0, info.Strength);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_STAT1, info.Agility);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_STAT2, info.Stamina);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_STAT3, info.Intellect);
-        player.SetUInt32Value(EUnitFields.UNIT_FIELD_STAT4, info.Spirit);
 
         ObjectMgr objectMgr = ObjectMgr.GetInstance();
         foreach (CreateInfoSkill skill in info.Skills)
@@ -144,6 +120,37 @@ public sealed partial class Player
         player.LoadInitialReputation(objectMgr);
         player.InitializeStartingTaxiMask();
         return player;
+    }
+
+    // Champs non stockés en base : à réappliquer à la création comme au chargement,
+    // sinon le client reçoit un joueur sans modèle (DISPLAYID = 0) et plante (erreur #134).
+    private void ApplyCreateInfoFields(PlayerCreateInfo info)
+    {
+        SetUInt32Value(EPlayerFields.PLAYER_FIELD_MAX_LEVEL, (uint)Math.Max(1, WorldConfig.LevelCap));
+        uint displayId = Race == 10 ? info.DisplayId - Gender : info.DisplayId + Gender;
+        SetUInt32Value(EUnitFields.UNIT_FIELD_DISPLAYID, displayId);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_NATIVEDISPLAYID, displayId);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_FACTIONTEMPLATE, info.FactionTemplate);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXHEALTH, Math.Max(info.Health, Health));
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER1, Math.Max(info.Mana, Mana));
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER2, info.Rage);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER3, info.Focus);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER4, info.Energy);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER6, 8);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_MAXPOWER7, info.Runic);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_BASE_HEALTH, info.Health);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_BASE_MANA, info.Mana);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_ATTACK_POWER, info.AttackPower);
+        SetFloatValue(EObjectFields.OBJECT_FIELD_SCALE_X, 1.0f);
+        SetFloatValue(EUnitFields.UNIT_FIELD_BOUNDINGRADIUS, 0.388999998569489f);
+        SetFloatValue(EUnitFields.UNIT_FIELD_COMBATREACH, 1.5f);
+
+        SetByteValue(EUnitFields.UNIT_FIELD_BYTES_0, 3, GetPowerType(Class));
+        SetUInt32Value(EUnitFields.UNIT_FIELD_STAT0, info.Strength);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_STAT1, info.Agility);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_STAT2, info.Stamina);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_STAT3, info.Intellect);
+        SetUInt32Value(EUnitFields.UNIT_FIELD_STAT4, info.Spirit);
     }
 
     private static string CapitalizeName(string name) =>

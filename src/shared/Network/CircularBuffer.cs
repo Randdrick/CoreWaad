@@ -164,6 +164,13 @@ public class CircularBuffer : IDisposable
             throw new InvalidOperationException("Not enough data to read UInt16");
         return BitConverter.ToUInt16(temp, 0);
     }
+    public ushort ReadUInt16BigEndian()
+    {
+        byte[] temp = new byte[2];
+        if (!Read(temp, 2))
+            throw new InvalidOperationException("Not enough data to read UInt16");
+        return (ushort)((temp[0] << 8) | temp[1]);
+    }
 
     // Lit un UInt32 depuis le buffer
     public uint ReadUInt32()
@@ -173,7 +180,14 @@ public class CircularBuffer : IDisposable
             throw new InvalidOperationException("Not enough data to read UInt32");
         return BitConverter.ToUInt32(temp, 0);
     }
-
+    public int ReadInt32BigEndian()
+    {
+        byte[] temp = new byte[4];
+        if (!Read(temp, 4))
+            throw new InvalidOperationException("Not enough data to read Int32");
+        return (temp[0] << 24) | (temp[1] << 16) | (temp[2] << 8) | temp[3];
+    }
+    
     // Lit un Int32 depuis le buffer
     public int ReadInt32()
     {

@@ -137,6 +137,14 @@ public sealed partial class Player
         var visibleEnchants = new uint[EPlayerFields.PLAYER_VISIBLE_ITEM_MAX];
         var virtualItems = new uint[3];
 
+        // La capacité se lit sur le prototype du sac parent, pas sur celui de l'objet contenu.
+        var bagCapacities = new Dictionary<int, uint>();
+        foreach (PlayerInventoryItem bag in Inventory.Values)
+        {
+            if (bag.ContainerSlot < 0 && IsBagContainerSlot(bag.Slot) && bag.Prototype?.IsContainer == true)
+                bagCapacities[bag.Slot] = bag.Prototype.ContainerSlots;
+        }
+
         foreach (PlayerInventoryItem item in Inventory.Values.OrderBy(item => item.ItemGuid))
         {
             // Sans prototype, le client ne peut pas recevoir l'objet : il reste en base mais hors des vues.
@@ -164,10 +172,17 @@ public sealed partial class Player
 
             if (!IsBagContainerSlot(item.ContainerSlot) || item.Slot < 0)
                 continue;
-            if ((uint)item.Slot >= item.Prototype.ContainerSlots)
+            if (!bagCapacities.TryGetValue(item.ContainerSlot, out uint capacity))
             {
-                CLog.Warning("[Player]", "Objet {0} depasse la capacite du sac {1} pour le joueur {2}.",
+                CLog.Warning("[Player]", "Objet {0} dans un sac absent (emplacement {1}) pour le joueur {2}.",
                     item.ItemGuid, item.ContainerSlot, Guid);
+                continue;
+            }
+            if ((uint)item.Slot >= capacity)
+            {
+                CLog.Warning("[Player]", "Objet {0} depasse la capacite du sac {1} ({2}) pour le joueur {3}.",
+                    item.ItemGuid, item.ContainerSlot, capacity, Guid);
+                continue;
             }
 
             if (!BagContents.TryGetValue((uint)item.ContainerSlot, out List<PlayerInventoryItem> contents))

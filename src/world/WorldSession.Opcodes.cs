@@ -69,7 +69,7 @@ public static partial class WorldSession
             Opcodes.MSG_MOVE_START_ASCEND, Opcodes.MSG_MOVE_STOP_ASCEND, Opcodes.MSG_MOVE_START_DESCEND
         ];
         foreach (Opcodes opcode in movement)
-            handlers[(ushort)opcode] = new(SessionStatus.STATUS_LOGGEDIN, HandleMovementOpcode);
+        handlers[(ushort)opcode] = new(SessionStatus.STATUS_LOGGEDIN, HandleMovementOpcode);
         handlers[(ushort)Opcodes.CMSG_SWAP_INV_ITEM] = new(SessionStatus.STATUS_LOGGEDIN, HandleSwapInvItemOpcode);
         handlers[(ushort)Opcodes.CMSG_SWAP_ITEM] = new(SessionStatus.STATUS_LOGGEDIN, HandleSwapItemOpcode);
         handlers[(ushort)Opcodes.CMSG_AUTOEQUIP_ITEM] = new(SessionStatus.STATUS_LOGGEDIN, HandleAutoEquipItemOpcode);

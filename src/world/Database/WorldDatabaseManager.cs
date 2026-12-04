@@ -18,6 +18,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+using System.Data.SQLite;
+using MySql.Data.MySqlClient;
+using Npgsql;
 using WaadShared;
 using WaadShared.Config;
 using WaadShared.Database;
@@ -72,6 +75,47 @@ public static class WorldDatabaseManager
 
     // === Initialisation des bases de données ===
     
+    /// <summary>
+    /// Obtient la chaîne de connexion pour une base de données World
+    /// </summary>
+    public static string GetConnectionString(int dbType, ConfigMgr config)
+    {
+        string hostname = config.WorldConfig.GetString("Database.World", "Hostname", "localhost");
+        string username = config.WorldConfig.GetString("Database.World", "Username", "root");
+        string password = config.WorldConfig.GetString("Database.World", "Password", "");
+        string database = config.WorldConfig.GetString("Database.World", "Name", "waad_world");
+        int port = config.WorldConfig.GetInt32("Database.World", "Port", 3306);
+
+        return dbType switch
+        {
+            1 => new MySqlConnectionStringBuilder
+            {
+                Server = hostname,
+                Port = (uint)port,
+                UserID = username,
+                Password = password,
+                Database = database,
+                Pooling = true
+            }.ToString(),
+            2 => new NpgsqlConnectionStringBuilder
+            {
+                Host = hostname,
+                Port = port,
+                Username = username,
+                Password = password,
+                Database = database,
+                Pooling = true
+            }.ToString(),
+            3 => new SQLiteConnectionStringBuilder
+            {
+                DataSource = database,
+                Version = 3,
+                Pooling = true
+            }.ToString(),
+            _ => null
+        };
+    }
+
     /// <summary>
     /// Initialise les connexions aux bases de données World et Character
     /// </summary>

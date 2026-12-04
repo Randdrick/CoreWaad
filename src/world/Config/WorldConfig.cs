@@ -26,6 +26,12 @@ namespace WaadWorldServer;
 public static class WorldConfig
 {
     private static readonly ConfigMgr Config = WaadShared.Config.Config.Instance;
+    
+    /// <summary>
+    /// Provides access to the main configuration manager for database connection strings
+    /// </summary>
+    public static ConfigMgr MainConfig => Config;
+    
     // Chemins
     public static string MapPath => Config.WorldConfig.GetString("Path", "MapPath", "maps");
     public static string VMapPath => Config.WorldConfig.GetString("Path", "vMapPath", "vmaps");
@@ -60,6 +66,9 @@ public static class WorldConfig
     public static bool ShowKickMessage => Config.WorldConfig.GetBoolean("Server", "ShowKickMessage", true);
     public static bool CheckProfessions => Config.WorldConfig.GetBoolean("Server", "CheckProfessions", true);
     public static int DualTalentPrice => Config.WorldConfig.GetInt32("Server", "DualTalentPrice", 1000);
+
+    // Startup
+    public static string LoadAdditionalTables => Config.WorldConfig.GetString("Startup", "LoadAdditionalTables");
 
     // Rates
     public static float HealthRate => Config.WorldConfig.GetFloat("Rates", "Health", 1.0f);

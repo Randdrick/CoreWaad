@@ -678,7 +678,7 @@ namespace WaadRealmServer
             if (!TryReadPlayerGuid(p, out ulong playerGuid, sLog))
                 return;
 
-            sLog.OutDebug("PLAYER_LOGIN", R_D_CHARHAN_COM, playerGuid);
+            CLog.Debug("[PLAYER_LOGIN]", R_D_CHARHAN_COM, playerGuid);
 
             // 3. Vérification si le personnage est déjà connecté
             if (IsPlayerAlreadyConnected(playerGuid, sLog))
@@ -718,7 +718,7 @@ namespace WaadRealmServer
         {
             if (!Utils.CheckPacketSize(p, minSize, this))
             {
-                sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_COM, p.Size, minSize);
+                CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_COM, p.Size, minSize);
                 Disconnect();
                 return false;
             }
@@ -735,7 +735,7 @@ namespace WaadRealmServer
             }
             catch (Exception ex)
             {
-                sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_COM_1, ex.Message);
+                CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_COM_1, ex.Message);
                 Disconnect();
                 return false;
             }
@@ -745,6 +745,7 @@ namespace WaadRealmServer
         {
             if (sClientMgr.GetRPlayer(Utils.GUID_LOPART(playerGuid)) != null)
             {
+                CLog.Warning("[PLAYER_LOGIN]", "Personnage {0} déjà enregistré en ligne côté realm (CHAR_LOGIN_DUPLICATE_CHARACTER).", playerGuid);
                 Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_DUPLICATE_CHARACTER]);
                 return true;
             }
@@ -766,6 +767,7 @@ namespace WaadRealmServer
 
             if (result == null || !result.NextRow())
             {
+                CLog.Warning("[PLAYER_LOGIN]", "Personnage {0} introuvable pour le compte {1} (CHAR_LOGIN_NO_CHARACTER).", playerGuid, GetAccountId());
                 Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_NO_CHARACTER]);
                 return null;
             }
@@ -777,7 +779,7 @@ namespace WaadRealmServer
         {
             if (dbGuid != packetGuid)
             {
-                sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_PL_6, dbGuid, packetGuid);
+                CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_PL_6, dbGuid, packetGuid);
                 Disconnect();
                 return false;
             }
@@ -788,7 +790,7 @@ namespace WaadRealmServer
         {
             if (banned != 0 && (banned < 10 || banned > (uint)Utils.UNIXTIME))
             {
-                sLog.OutWarning("PLAYER_LOGIN", R_W_CHARHAN_PL, characterName);
+                CLog.Warning("[PLAYER_LOGIN]", R_W_CHARHAN_PL, characterName);
                 Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_DISABLED]);
                 return true;
             }
@@ -803,7 +805,7 @@ namespace WaadRealmServer
             destinationInstance = sClusterMgr.GetInstanceByMapId(characterData.MapId);
             if (destinationInstance == null || destinationInstance.Server == null)
             {
-                sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_PL_7, characterData.MapId);
+                CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_PL_7, characterData.MapId);
 
                 // Utilisation des coordonnées de récupération
                 isRecoveryUsed = true;
@@ -816,7 +818,7 @@ namespace WaadRealmServer
                         destinationInstance.Server = sClusterMgr.GetServerByMapId(characterData.RecoveryMapId);
                         if (destinationInstance.Server == null)
                         {
-                            sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_PL_8, characterData.RecoveryMapId);
+                            CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_PL_8, characterData.RecoveryMapId);
                             Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_NO_WORLD]);
                             sClientMgr.DestroyRPlayerInfo(Utils.GUID_LOPART(characterData.Guid));
                             return false;
@@ -824,7 +826,7 @@ namespace WaadRealmServer
                     }
                     else if (destinationInstance == null)
                     {
-                        sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_PL_9, characterData.RecoveryMapId);
+                        CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_PL_9, characterData.RecoveryMapId);
                         Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_NO_INSTANCES]);
                         sClientMgr.DestroyRPlayerInfo(Utils.GUID_LOPART(characterData.Guid));
                         return false;
@@ -832,7 +834,7 @@ namespace WaadRealmServer
                 }
                 else
                 {
-                    sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_PL_10, characterData.MapId);
+                    CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_PL_10, characterData.MapId);
                     Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_NO_WORLD]);
                     sClientMgr.DestroyRPlayerInfo(Utils.GUID_LOPART(characterData.Guid));
                     return false;
@@ -849,7 +851,7 @@ namespace WaadRealmServer
 
             if (m_currentPlayer == null)
             {
-                sLog.OutError("PLAYER_LOGIN", R_E_CHARHAN_PL_11, playerGuid);
+                CLog.Error("[PLAYER_LOGIN]", R_E_CHARHAN_PL_11, playerGuid);
                 Ws.OutPacket((ushort)Opcodes.SMSG_CHARACTER_LOGIN_FAILED, 1, [(byte)LoginErrorCode.CHAR_LOGIN_FAILED]);
                 return null;
             }
@@ -883,7 +885,7 @@ namespace WaadRealmServer
 
         private void SendPlayerLoginDataToWorldServer(RPlayerInfo player, CharacterData characterData, Instance destinationInstance, Logger sLog)
         {
-            var playerLoginData = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_PLAYER_LOGIN);
+            var playerLoginData = new WorldPacket((ushort)WorkerServerOpcodes.ISMSG_PLAYER_LOGIN, 73);
             sClientMgr.AddStringPlayerInfo(player);
 
             // Ajout des informations de base
@@ -918,7 +920,7 @@ namespace WaadRealmServer
             destinationInstance.Server.SendPacket(playerLoginData);
             m_nextServer = destinationInstance.Server;
 
-            sLog.OutDetail("PLAYER_LOGIN", R_D_CHARHAN_PL, characterData.Name, characterData.Guid, player.MapId);
+            CLog.Notice("[PLAYER_LOGIN]", R_D_CHARHAN_PL, characterData.Name, characterData.Guid, player.MapId);
         }
         #endregion
         #region HandleUpdateAccountData
