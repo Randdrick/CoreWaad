@@ -107,8 +107,8 @@ public class ItemPrototype
         for (int i = 0; i < 10; i++)
             Stats[i] = new ItemStat();
 
-        Damage = new ItemDamage[5];
-        for (int i = 0; i < 5; i++)
+        Damage = new ItemDamage[2];
+        for (int i = 0; i < 2; i++)
             Damage[i] = new ItemDamage();
 
         Spells = new ItemSpell[5];
@@ -152,6 +152,9 @@ public class ItemPrototype
 
     [DbField("u")]
     public uint Flags { get; set; }
+
+    [DbField("u")]
+    public uint Faction { get; set; }
 
     [DbField("u")]
     public uint BuyPrice { get; set; }
@@ -212,10 +215,17 @@ public class ItemPrototype
 
     public ItemStat[] Stats { get; set; } = new ItemStat[10];
 
-    [DbField("f", Length = 15)]
-    public float[] DamageData { get; set; } = new float[15];
+    [DbField("u")]
+    public uint ScalingStatsEntry { get; set; }
 
-    public ItemDamage[] Damage { get; set; } = new ItemDamage[5];
+    [DbField("u")]
+    public uint ScalingStatsFlag { get; set; }
+
+    // 2 × (dmg_min, dmg_max, dmg_type)
+    [DbField("f", Length = 6)]
+    public float[] DamageData { get; set; } = new float[6];
+
+    public ItemDamage[] Damage { get; set; } = new ItemDamage[2];
 
     [DbField("u")]
     public uint Armor { get; set; }
@@ -283,6 +293,9 @@ public class ItemPrototype
     public uint RandomPropId { get; set; }
 
     [DbField("u")]
+    public uint Unk203_1 { get; set; }
+
+    [DbField("u")]
     public uint Block { get; set; }
 
     [DbField("u")]
@@ -303,8 +316,9 @@ public class ItemPrototype
     [DbField("u")]
     public uint TotemCategory { get; set; }
 
-    [DbField("u", Length = 9)]
-    public uint[] SocketsData { get; set; } = new uint[9];
+    // 3 × (socket_color, unk201)
+    [DbField("u", Length = 6)]
+    public uint[] SocketsData { get; set; } = new uint[6];
 
     public SocketInfo[] Sockets { get; set; } = new SocketInfo[3];
 
@@ -328,21 +342,6 @@ public class ItemPrototype
 
     [DbField("u")]
     public uint HolidayId { get; set; }
-
-    [DbField("u")]
-    public uint Unk203_1 { get; set; }
-
-    [DbField("u")]
-    public uint Unk201_3 { get; set; }
-
-    [DbField("u")]
-    public uint Unk201_5 { get; set; }
-
-    [DbField("u")]
-    public uint Unk201_7 { get; set; }
-
-    [DbField("u")]
-    public uint Unk2 { get; set; }
 
     public void ParseStats()
     {
@@ -377,17 +376,17 @@ public class ItemPrototype
         if (DamageData == null)
         {
             CLog.Error("ItemPrototype", R_E_ITMPROTO_DAMAGE_DATA_NULL);
-            DamageData = new float[15];
+            DamageData = new float[6];
         }
 
         // Damage est déjà pré-alloué dans le constructeur
-        if (Damage == null || Damage.Length < 5)
+        if (Damage == null || Damage.Length < 2)
         {
             CLog.Error("ItemPrototype", R_E_ITMPROTO_DAMAGE_NOT_INITIALIZED);
             return;
         }
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 2; i++)
         {
             if (i * 3 + 2 >= DamageData.Length)
             {
@@ -438,7 +437,7 @@ public class ItemPrototype
         if (SocketsData == null)
         {
             CLog.Error("ItemPrototype", R_E_ITMPROTO_SOCKETS_DATA_NULL);
-            SocketsData = new uint[9];
+            SocketsData = new uint[6];
         }
 
         // Sockets est déjà pré-alloué dans le constructeur
@@ -450,14 +449,14 @@ public class ItemPrototype
 
         for (int i = 0; i < 3; i++)
         {
-            if (i * 3 + 1 >= SocketsData.Length)
+            if (i * 2 + 1 >= SocketsData.Length)
             {
                 CLog.Error("ItemPrototype", R_E_ITMPROTO_SOCKETS_DATA_NOT_ENOUGH);
                 break;
             }
 
-            Sockets[i].SocketColor = SocketsData[i * 3];
-            Sockets[i].Unk = SocketsData[i * 3 + 1];
+            Sockets[i].SocketColor = SocketsData[i * 2];
+            Sockets[i].Unk = SocketsData[i * 2 + 1];
         }
     }
 }

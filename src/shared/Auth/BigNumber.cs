@@ -21,10 +21,8 @@
 
 using System;
 using System.Numerics;
-using System.Linq;
 using System.Collections.Generic;
 using System.Security.Cryptography;
-using System.Globalization;
 
 namespace WaadShared.Auth;
 

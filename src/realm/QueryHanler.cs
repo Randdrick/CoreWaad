@@ -215,6 +215,7 @@ public partial class Session
         data.WriteUInt32(itemProto.DisplayInfoID);
         data.WriteUInt32(itemProto.Quality);
         data.WriteUInt32(itemProto.Flags);
+        data.WriteUInt32(itemProto.Faction);
         data.WriteUInt32(itemProto.BuyPrice);
         data.WriteUInt32(itemProto.SellPrice);
         data.WriteUInt32(itemProto.InventoryType);
@@ -249,8 +250,11 @@ public partial class Session
             }
         }
 
-        // Damage
-        for (int i = 0; i < 5; i++)
+        data.WriteUInt32(itemProto.ScalingStatsEntry);
+        data.WriteUInt32(itemProto.ScalingStatsFlag);
+
+        // Damage (MAX_ITEM_PROTO_DAMAGES = 2 en 3.3.5)
+        for (int i = 0; i < 2; i++)
         {
             if (i < itemProto.Damage.Length)
             {
@@ -312,6 +316,7 @@ public partial class Session
         data.WriteUInt32(itemProto.LockMaterial);
         data.WriteUInt32(itemProto.SheathID);
         data.WriteUInt32(itemProto.RandomPropId);
+        data.WriteUInt32(itemProto.Unk203_1);
         data.WriteUInt32(itemProto.Block);
         data.WriteUInt32(itemProto.ItemSet);
         data.WriteUInt32(itemProto.MaxDurability);
@@ -343,11 +348,6 @@ public partial class Session
         data.WriteUInt32(itemProto.ExistingDuration);
         data.WriteUInt32(itemProto.ItemLimitCategory);
         data.WriteUInt32(itemProto.HolidayId);
-        data.WriteUInt32(itemProto.Unk203_1);
-        data.WriteUInt32(itemProto.Unk201_3);
-        data.WriteUInt32(itemProto.Unk201_5);
-        data.WriteUInt32(itemProto.Unk201_7);
-        data.WriteUInt32(itemProto.Unk2);
 
         try
         {

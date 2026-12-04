@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>waad-world</RootNamespace>
     <AssemblyName>waad-world</AssemblyName>
   </PropertyGroup>
@@ -53,17 +53,19 @@
   </ItemGroup>
 
   <Target Name="GenerateGitInfo" BeforeTargets="BeforeBuild">
-      <Exec WorkingDirectory="$(MSBuildThisFileDirectory)"
-        Command="git rev-parse --abbrev-ref HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low"
-        IgnoreExitCode="true" ContinueOnError="WarnAndContinue">
-        <Output TaskParameter="ConsoleOutput" PropertyName="GitBranchName" />
-      </Exec>
-      <Exec WorkingDirectory="$(MSBuildThisFileDirectory)"
-        Command="git rev-list --count HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low"
-        IgnoreExitCode="true" ContinueOnError="WarnAndContinue">
-        <Output TaskParameter="ConsoleOutput" PropertyName="GitCommitCount" />
-      </Exec>
+      <WriteLinesToFile File="$(IntermediateOutputPath)GitBranchName.txt" Lines="" Overwrite="true" />
+      <WriteLinesToFile File="$(IntermediateOutputPath)GitCommitCount.txt" Lines="" Overwrite="true" />
+      <Exec WorkingDirectory="$(MSBuildThisFileDirectory)" Command="git rev-parse --abbrev-ref HEAD &gt; &quot;$(IntermediateOutputPath)GitBranchName.txt&quot;" StandardOutputImportance="low" IgnoreExitCode="true" ContinueOnError="true" />
+      <Exec WorkingDirectory="$(MSBuildThisFileDirectory)" Command="git rev-list --count HEAD &gt; &quot;$(IntermediateOutputPath)GitCommitCount.txt&quot;" StandardOutputImportance="low" IgnoreExitCode="true" ContinueOnError="true" />
+      <ReadLinesFromFile File="$(IntermediateOutputPath)GitBranchName.txt">
+        <Output TaskParameter="Lines" ItemName="GitBranchOutput" />
+      </ReadLinesFromFile>
+      <ReadLinesFromFile File="$(IntermediateOutputPath)GitCommitCount.txt">
+        <Output TaskParameter="Lines" ItemName="GitCommitOutput" />
+      </ReadLinesFromFile>
       <PropertyGroup>
+        <GitBranchName>@(GitBranchOutput)</GitBranchName>
+        <GitCommitCount>@(GitCommitOutput)</GitCommitCount>
         <GitBranchName Condition="'$(GitBranchName)' == ''">unknown</GitBranchName>
         <GitCommitCount Condition="'$(GitCommitCount)' == ''">0</GitCommitCount>
       </PropertyGroup>
@@ -72,6 +74,11 @@
 
   <ItemGroup>
     <EmbeddedResource Include="GitInfo.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="11.0.0" />
   </ItemGroup>
 
 </Project>

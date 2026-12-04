@@ -31,20 +31,11 @@ namespace WaadRealmServer;
 // Definitions des formats de tables
 public static class TableFormats
 {
-    public const string ItemPrototypeFormat =
-        "uuuussssuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu" + // Champs simples (entry à HolidayId, incluant Faction)
-        "uuuuuuuuuuuuuuuuuuuu" + // StatsData (stat_type1 à stat_value10)
-        "ffffff" + // DamageData (dmg_min1, dmg_max1, dmg_type1)
-        "ffffff" + // DamageData (dmg_min2, dmg_max2, dmg_type2)
-        "ffffff" + // DamageData (dmg_min3, dmg_max3, dmg_type3)
-        "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuu" + // SpellsData (spellid_1 à spellcategorycooldown_5)
-        "uuuuuuuuu"; // SocketsData (socket_color_1, unk201_3, socket_color_2, unk201_5, socket_color_3, unk201_7, socket_bonus, GemProperties, ReqDisenchantSkill)
-
+    public const string ItemPrototypeFormat = "uuuussssuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuffffffuuuuuuuuufuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuusuuuuuuuuuuuuuuuuuuuuuuuuiuuuu";
     public const string CreatureNameFormat = "usssuuuuuuuuuuffcc";
     public const string GameObjectNameFormat = "uuusuuuuuuuuuuuuuuuuuuuuuuuuf";
     public const string ItemPageFormat = "usu";
     public const string RealmMapInfoFormat = "uuuuufffusuuuuuuufuu";
-
 }
 
 // Déclarations des stockages globaux
@@ -72,7 +63,7 @@ public static class StorageManager
         }
 
         string connectionString = RealmDatabaseManager.GetConnectionString(DbType, configMgr);
-        CLog.Debug("[StorageManager]", R_D_STORAGE_CONNSTRING, connectionString ?? "NULL");
+        CLog.Debug("[StorageManager]", connectionString == null ? R_D_STORAGE_CONNSTRING : R_D_STORAGE_CONNSTRING_LOADED);
 
         // Chargement des tables de stockage
         tl.AddTask(new Task(() => Storage.ItemPrototypeStorage.Load("items", TableFormats.ItemPrototypeFormat, connectionString, DbType)));

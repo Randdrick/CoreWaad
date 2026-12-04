@@ -474,8 +474,9 @@ public static class LogonCommHandler
     public const string R_E_LOGCOMHAN_4 = "\n   >> Aucun serveur de Royaume(s) trouvé. Ce serveur ne sera en ligne nulle part !\n";
     public const string R_E_CONLIS_CONFIG_NOT_FOUND = "Fichier de configuration non trouvé : {0}";
     public const string R_N_CONLIS_REMOTE_ENABLED = "La console distante est activée sur {0}:{1}";
-    public const string R_D_STORAGE_CONNSTRING = "Chaîne de connexion : {0}";
+    public const string R_D_STORAGE_CONNSTRING = "Chaîne de connexion : NULL";
     public const string R_E_STORAGE_TABLE_LOAD = "Erreur lors du chargement de la table {0} : {1}";
+    public const string R_D_STORAGE_CONNSTRING_LOADED = "Chaîne de connexion chargée";
     public const string R_D_LOGCOMHAN_WAITING_FOR_CONNECTION = "Waiting for connection to {0} ({1}:{2}), {3:F1}s remaining";
 }
 
@@ -676,12 +677,6 @@ public static class ObjectMgrMessages
     public const string W_E_OBJMGR_PLAYERCREATEINFO_NONE_LOADED = "Aucune entrée dans la table playercreateinfo n'a été chargée.";
     public const string W_N_OBJMGR_PLAYERCREATEINFO_LOADED = "{0} entrées dans la table playercreateinfo chargées.";
     public const string W_E_OBJMGR_CHARACTER_CREATE_FAILED = "Echec de création de personnage pour le compte {0}: {1}";
-    public const string W_E_OBJMGR_ITEMS_LOAD_FAILED = "Impossible de charger la table items.";
-    public const string W_W_OBJMGR_ITEM_PROTOTYPE_INVALID = "Prototype d'objet ignoré: identifiant invalide (0), nom \"{0}\".";
-    public const string W_W_OBJMGR_ITEM_PROTOTYPE_DUPLICATE = "Prototype d'objet dupliqué ignoré: {0}.";
-    public const string W_E_OBJMGR_ITEM_PROTOTYPES_LOAD_ERROR = "Erreur de chargement des prototypes d'objets: {0}";
-    public const string W_E_OBJMGR_ITEM_PROTOTYPES_NONE_LOADED = "Aucun prototype d'objet n'a été chargé.";
-    public const string W_N_OBJMGR_ITEM_PROTOTYPES_LOADED = "{0} prototypes d'objets chargés.";
     public const string W_D_OBJMGR_CLEANUP = "Nettoyage des objets...";
     public const string W_E_OBJMGR_DBC_LOAD_SKILL_FACTION_FAILED = "Impossible de charger les DBC de compétences et de factions.";
     public const string W_E_OBJMGR_DBC_NOT_LOADED_VALIDATE_RACE = "Les DBCs ne sont pas chargés, impossibilité de valider la race.";
@@ -702,6 +697,55 @@ public static class ItemPrototype
     public const string R_E_ITMPROTO_SOCKETS_DATA_NULL = "SocketsData est null.";
     public const string R_E_ITMPROTO_SOCKETS_NOT_INITIALIZED = "Sockets n'est pas correctement initialisé.";
     public const string R_E_ITMPROTO_SOCKETS_DATA_NOT_ENOUGH = "SocketsData n'a pas assez d'éléments.";
+}
+
+public static class StorageMessages
+{
+    // Error messages
+    public const string L_E_STORAGE_POOL_INIT = "Erreur lors de l'initialisation du pool à l'index {0} : {1}";
+    public const string L_E_STORAGE_POOL_GET_FAILED = "Échec de l'allocation du pool de stockage !";
+    public const string L_E_STORAGE_INDEX_OUT_OF_BOUNDS = "Index hors limites : {0}";
+    public const string L_E_STORAGE_ENTRY_INSTANTIATION = "Erreur lors de l'instanciation de l'entrée {0} : {1}";
+    public const string L_E_STORAGE_PROPERTY_FREE = "Erreur lors de la libération de la propriété {0} : {1}";
+    public const string L_E_STORAGE_FIELDS_NULL = "Fields est null.";
+    public const string L_E_STORAGE_ALLOCATED_NULL = "Allocated est null.";
+    public const string L_E_STORAGE_FIELD_INDEX_OUT_OF_BOUNDS = "Index de champ hors limites : {0}";
+    public const string L_E_STORAGE_ARRAY_INDEX_OUT_OF_BOUNDS = "Index de tableau hors limites : {0}";
+    public const string L_E_STORAGE_UINT_CONVERSION = "Erreur lors de la conversion en uint pour {0} : {1}";
+    public const string L_E_STORAGE_UINT_ARRAY_CONVERSION = "Erreur lors de la conversion en uint pour {0}[{1}] : {2}";
+    public const string L_E_STORAGE_INT_CONVERSION = "Erreur lors de la conversion en int pour {0} : {1}";
+    public const string L_E_STORAGE_STRING_CONVERSION = "Erreur lors de la conversion en string pour {0} : {1}";
+    public const string L_E_STORAGE_FLOAT_CONVERSION = "Erreur lors de la conversion en float pour {0} : {1}";
+    public const string L_E_STORAGE_BYTE_CONVERSION = "Erreur lors de la conversion en byte pour {0} : {1}";
+    public const string L_E_STORAGE_PROPERTY_ASSIGNMENT = "Erreur lors de l'affectation de la propriété {0} à l'index {1} : {2}";
+    public const string L_E_STORAGE_DB_TYPE_NOT_SET = "Le type de base de données n'est pas défini. Impossible de charger les données.";
+    public const string L_E_STORAGE_CONNECTION_OPEN = "Erreur lors de l'ouverture de la connexion pour {0}: {1}";
+    public const string L_E_STORAGE_MAX_ENTRY_RETRIEVAL = "Erreur lors de la récupération du MAX(entry) pour {0}: {1}";
+    public const string L_E_STORAGE_INVALID_FORMAT = "Format invalide dans {0} ({1}/{2}), pas assez de données pour continuer.";
+    public const string L_E_STORAGE_INVALID_FORMAT_RELOAD = "Format invalide dans {0} ({1}/{2}).";
+    public const string L_E_STORAGE_ENTRY_LOAD = "Erreur lors du chargement d'une entrée dans {0}: {1}";
+    public const string L_E_STORAGE_PARSE_STATS = "Erreur lors de l'appel de ParseStats: {0}";
+    public const string L_E_STORAGE_PARSE_DAMAGE = "Erreur lors de l'appel de ParseDamage: {0}";
+    public const string L_E_STORAGE_PARSE_SPELLS = "Erreur lors de l'appel de ParseSpells: {0}";
+    public const string L_E_STORAGE_PARSE_SOCKETS = "Erreur lors de l'appel de ParseSockets: {0}";
+
+    // Warning messages
+    public const string L_W_STORAGE_ENTRY_ALREADY_ALLOCATED = "L'entrée {0} est déjà allouée.";
+    public const string L_W_STORAGE_UNKNOWN_FIELD_FORMAT = "Format de champ inconnu : {0}";
+    public const string L_W_STORAGE_MAX_EXCEEDS_LIMIT = "La table '{0}' a un maximum d'entrée de {1}, qui dépasse {2}. Les entrées au-delà de {2} ne seront pas chargées.";
+    public const string L_W_STORAGE_INVALID_FORMAT_CONTINUE = "Format invalide dans {0} ({1}/{2}), chargement quand même car nous avons assez de données.";
+    public const string L_W_STORAGE_ENTRY_ALLOCATION_FAILED = "Échec de l'allocation de l'entrée {0} dans {1}.";
+
+    // Debug messages
+    public const string L_D_STORAGE_NULL_PROPERTY_VALUE = "Valeur null pour la propriété {0}";
+    public const string L_D_STORAGE_SELECT_MAX = "SELECT MAX pour {0} : {1}ms";
+    public const string L_D_STORAGE_LOAD_PROGRESS = "{0}: {1} entrées chargées ({2:F0} items/sec)";
+
+    // Notice messages
+    public const string L_N_STORAGE_CACHE_CLEANUP = "Suppression du cache de la table `{0}`...";
+    public const string L_N_STORAGE_ENTRIES_LOADED = "{0} entrées chargées depuis {1} en {2}ms ({3:F0} items/sec).";
+    public const string L_N_STORAGE_ADDITIONAL_ENTRIES_LOADED = "{0} entrées chargées depuis la table {1}.";
+    public const string L_N_STORAGE_RELOADING_CACHE = "Rechargement du cache de la base de données depuis `{0}`...";
 }
 
 public static class StorageManager

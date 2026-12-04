@@ -20,6 +20,7 @@
  */
 
 using System;
+using System.Security.Cryptography;
 using System.Text;
 using Org.BouncyCastle.Crypto.Digests;
 
@@ -27,9 +28,18 @@ namespace WaadShared.Auth;
 
 public class Sha3Hash : IDisposable
 {
-    private readonly Sha3Digest sha3 = new(256);
+    private readonly IncrementalHash nativeSha3;
+    private readonly Sha3Digest managedSha3;
     private readonly byte[] mDigest = new byte[32];
     private bool _disposed = false;
+
+    public Sha3Hash()
+    {
+        if (SHA3_256.IsSupported)
+            nativeSha3 = IncrementalHash.CreateHash(HashAlgorithmName.SHA3_256);
+        else
+            managedSha3 = new Sha3Digest(256);
+    }
 
     ~Sha3Hash()
     {
@@ -42,7 +52,7 @@ public class Sha3Hash : IDisposable
         {
             if (disposing)
             {
-                // No need to dispose of sha3 as it doesn't implement IDisposable
+                nativeSha3?.Dispose();
             }
 
             _disposed = true;
@@ -72,12 +82,23 @@ public class Sha3Hash : IDisposable
             throw new ArgumentOutOfRangeException(nameof(len));
         }
 
-        sha3.BlockUpdate(data, 0, len);
+        if (nativeSha3 != null)
+            nativeSha3.AppendData(data, 0, len);
+        else
+            managedSha3.BlockUpdate(data, 0, len);
     }
 
     public void FinalizeHash()
     {
-        sha3.DoFinal(mDigest, 0);
+        if (nativeSha3 != null)
+        {
+            byte[] digest = nativeSha3.GetHashAndReset();
+            Buffer.BlockCopy(digest, 0, mDigest, 0, mDigest.Length);
+        }
+        else
+        {
+            managedSha3.DoFinal(mDigest, 0);
+        }
     }
 
     public byte[] GetDigest()

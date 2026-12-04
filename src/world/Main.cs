@@ -399,7 +399,15 @@ public static class Master
         }
         sLog.OutDebug("[Storage] DBCs complètement chargés et prêts.");
 
+        // Chargement parallèle des stockages du monde (WorldStorageManager)
+        TaskList tl = new();
+        WorldStorageManager.FillTaskList(tl, Config);
         CLog.Notice("[Storage]", R_S_MASTER_3_1, s_taskListThreadCount);
+        tl.Start((uint)s_taskListThreadCount);
+        tl.Wait();
+        tl.Kill();
+        WorldStorageManager.LoadAdditionalTables();
+        CLog.Success("[Storage]", R_S_MASTER_3_2);
 
         // Initialisation des singletons (EventMgr/World/ScriptMgr du Master.cpp original)
         _ = WorldMgr.GetInstance();
@@ -412,13 +420,6 @@ public static class Master
             return;
         }
         if (!objectMgr.LoadPlayerCreateInfos())
-        {
-            WorldDatabaseManager.RemoveDatabases();
-            NetworkThreadPool.Instance.Shutdown();
-            BufferPool.Destroy();
-            return;
-        }
-        if (!objectMgr.LoadItemPrototypes())
         {
             WorldDatabaseManager.RemoveDatabases();
             NetworkThreadPool.Instance.Shutdown();
@@ -605,7 +606,8 @@ public static class Master
         WorldDatabaseManager.RemoveDatabases();
         CLog.Success("[Database]", R_N_MASTER_14);
 
-        CLog.Notice("[Storage]", R_N_MASTER_17);    
+        CLog.Notice("[Storage]", R_N_MASTER_17);
+        WorldStorageManager.Cleanup();
         CLog.Success("[Storage]", R_N_MASTER_17_1);
 
         // Libération des singletons

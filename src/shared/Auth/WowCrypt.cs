@@ -60,8 +60,8 @@ public class WowCrypt : IDisposable
             encryptHash = hmac.ComputeHash(K);
 
         // Debug : Affiche les clés générées (pour vérification manuelle)
-        CLog.Debug("[WowCrypt]", "decryptHash: " + BitConverter.ToString(decryptHash).Replace("-", ""));
-        CLog.Debug("[WowCrypt]", "encryptHash: " + BitConverter.ToString(encryptHash).Replace("-", ""));
+        CLog.Debug("[WowCrypt]", "decryptHash: " + Convert.ToHexString(decryptHash));
+        CLog.Debug("[WowCrypt]", "encryptHash: " + Convert.ToHexString(encryptHash));
 
         // initialize rc4 structs
         m_clientDecrypt.Init(false, new KeyParameter(decryptHash), decryptHash.Length);

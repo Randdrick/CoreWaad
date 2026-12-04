@@ -24,7 +24,9 @@ using System.Collections.Generic;
 using WaadShared;
 using WaadShared.Config;
 using WaadShared.Database;
+
 using static DBCStores;
+using static WaadShared.LogonCommHandler;
 
 
 namespace WaadWorldServer;
@@ -42,7 +44,7 @@ namespace WaadWorldServer;
 /// </summary>
 public static class WorldTableFormats
 {
-    public const string ItemPrototypeFormat = "uuuussssuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuffuffuuuuuuuuuufuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuusuuuuuuuuuuuuuuuuuuuuuuuuuuuuu";
+    public const string ItemPrototypeFormat = "uuuussssuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuffffffuuuuuuuuufuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuusuuuuuuuuuuuuuuuuuuuuuuuuiuuuu";
     public const string CreatureHeightFormat = "uxf";
     public const string CreatureNameFormat = "usssuuuuuuuuuuffcc";
     public const string GameObjectNameFormat = "uuusuuuuuuuuuuuuuuuuuuuuuuuuf";
@@ -474,7 +476,7 @@ public static partial class ObjectMgrExtensions
                 MiscEvent3_MaxCount = Convert.ToUInt32(result.GetValue(20)),
                 AutocastType = (uint)AUTOCAST_EVENT.AUTOCAST_EVENT_NONE,
                 CustomPointer = false,
-                CooldownTime = getMSTime(),
+                CooldownTime = GetMSTime(),
                 ProcCounter = 0
             };
 
@@ -559,7 +561,7 @@ public static partial class ObjectMgrExtensions
     }
 
     // Helper methods - these would need to be implemented or imported
-    private static uint getMSTime() => (uint)Environment.TickCount64;
+    private static uint GetMSTime() => (uint)Environment.TickCount64;
     
     // TODO: Implement these methods when DBC access is available
     // private static float GetMinRange(SpellRangeEntry range) => range != null ? range.MinRange : 0;
@@ -576,7 +578,7 @@ public static class WorldStorageManager
     public static void FillTaskList(TaskList tl, ConfigMgr configMgr)
     {
         string connectionString = WorldDatabaseManager.GetConnectionString(DbType, configMgr);
-        CLog.Debug("[ObjectStorage]",$"Connection String: {connectionString ?? "NULL"}");
+        CLog.Debug("[ObjectStorage]", connectionString == null ? R_D_STORAGE_CONNSTRING : R_D_STORAGE_CONNSTRING_LOADED);
 
         // Add storage loading tasks
         AddStorageTask(tl, WorldStorage.ItemPrototypeStorage, "items", WorldTableFormats.ItemPrototypeFormat, connectionString, DbType);

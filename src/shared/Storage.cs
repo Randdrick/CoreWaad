@@ -23,12 +23,14 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Data.SQLite;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using MySql.Data.MySqlClient;
 using Npgsql;
 
 using static WaadShared.Common;
+using static WaadShared.StorageMessages;
 
 namespace WaadShared;
 
@@ -160,7 +162,7 @@ public class StorageAllocationPool<T> where T : new()
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'initialisation du pool à l'index {i} : {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_POOL_INIT, i, ex.Message));
                 _pool[i][0] = default;
             }
         }
@@ -172,7 +174,7 @@ public class StorageAllocationPool<T> where T : new()
     {
         if (_count >= _max)
         {
-            CLog.Error("Storage", "StorageAllocationPool Get() failed!");
+            CLog.Error("[Storage]", L_E_STORAGE_POOL_GET_FAILED);
             return null;
         }
 
@@ -236,13 +238,13 @@ public class ArrayStorageContainer<T> : IStorageContainer<T> where T : class, ne
     {
         if (entry >= _max)
         {
-            CLog.Error("Storage", $"Index hors limites : {entry}");
+            CLog.Error("[Storage]", string.Format(L_E_STORAGE_INDEX_OUT_OF_BOUNDS, entry));
             return null;
         }
 
         if (_array[entry] != null)
         {
-            CLog.Warning("Storage", $"L'entrée {entry} est déjà allouée.");
+            CLog.Warning("[Storage]", string.Format(L_W_STORAGE_ENTRY_ALREADY_ALLOCATED, entry));
             return _array[entry][0];
         }
 
@@ -253,7 +255,7 @@ public class ArrayStorageContainer<T> : IStorageContainer<T> where T : class, ne
         }
         catch (Exception ex)
         {
-            CLog.Error("Storage", $"Erreur lors de l'instanciation de l'entrée {entry} : {ex.Message}");
+            CLog.Error("[Storage]", string.Format(L_E_STORAGE_ENTRY_INSTANTIATION, entry, ex.Message));
             return null;
         }
 
@@ -296,6 +298,8 @@ public class ArrayStorageContainer<T> : IStorageContainer<T> where T : class, ne
 
     public void Clear()
     {
+        if (_array == null)
+            return;
         for (int i = 0; i < _max; ++i)
         {
             _array[i] = null;
@@ -442,16 +446,20 @@ public class ArrayStorageIterator<T> : StorageContainerIterator<T> where T : cla
 
     private void GetNextElement()
     {
-        while (_myIndex < _source._max)
+        var array = _source.Array;
+        while (array != null && _myIndex < _source._max)
         {
-            // Iterate over the inner array
-            for (int i = 0; i < _source.Array[_myIndex].Length; i++)
+            var inner = array[_myIndex];
+            if (inner != null)
             {
-                if (_source.Array[_myIndex][i] != null)
+                for (int i = 0; i < inner.Length; i++)
                 {
-                    Set(_source.Array[_myIndex][i]);
-                    ++_myIndex;
-                    return;
+                    if (inner[i] != null)
+                    {
+                        Set(inner[i]);
+                        ++_myIndex;
+                        return;
+                    }
                 }
             }
             ++_myIndex;
@@ -541,7 +549,9 @@ public abstract class Storage<T, StorageType> where StorageType : IStorageContai
 
     public virtual void Cleanup()
     {
-        Console.WriteLine($"Deleting database cache of `{_indexName}`...");
+        CLog.Notice("[Storage]", string.Format(L_N_STORAGE_CACHE_CLEANUP, _indexName));
+        if (_storage == null)
+            return;
         var itr = _storage.MakeIterator();
         while (!itr.AtEnd())
         {
@@ -600,7 +610,7 @@ public abstract class Storage<T, StorageType> where StorageType : IStorageContai
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de la libération de la propriété {property.Name} : {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PROPERTY_FREE, property.Name, ex.Message));
             }
 
             fieldIndex++;
@@ -620,13 +630,13 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
     {
         if (fields == null)
         {
-            CLog.Error("Storage", "Fields est null.");
+            CLog.Error("[Storage]", L_E_STORAGE_FIELDS_NULL);
             return;
         }
 
         if (allocated == null)
         {
-            CLog.Error("Storage", "Allocated est null.");
+            CLog.Error("[Storage]", L_E_STORAGE_ALLOCATED_NULL);
             return;
         }
 
@@ -645,14 +655,14 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             {
                 if (fieldIndex >= fields.Length)
                 {
-                    CLog.Error("Storage", $"Index de champ hors limites : {fieldIndex}");
+                    CLog.Error("[Storage]", string.Format(L_E_STORAGE_FIELD_INDEX_OUT_OF_BOUNDS, fieldIndex));
                     break;
                 }
 
                 Field field = fields[fieldIndex];
                 if (field.Equals(null))
                 {
-                    CLog.Debug("Storage", $"Valeur null pour la propriété {property.Name}");
+                    CLog.Debug("[Storage]", string.Format(L_D_STORAGE_NULL_PROPERTY_VALUE, property.Name));
                 }
 
                 switch (dbFieldAttribute.Format)
@@ -666,7 +676,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                             }
                             catch (Exception ex)
                             {
-                                CLog.Error("Storage", $"Erreur lors de la conversion en uint pour {property.Name} : {ex.Message}");
+                                CLog.Error("[Storage]", string.Format(L_E_STORAGE_UINT_CONVERSION, property.Name, ex.Message));
                                 property.SetValue(allocated, 0u);
                             }
                         }
@@ -677,7 +687,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                             {
                                 if (fieldIndex + i >= fields.Length)
                                 {
-                                    CLog.Error("Storage", $"Index de tableau hors limites : {fieldIndex + i}");
+                                    CLog.Error("[Storage]", string.Format(L_E_STORAGE_ARRAY_INDEX_OUT_OF_BOUNDS, fieldIndex + i));
                                     break;
                                 }
                                 try
@@ -686,7 +696,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                                 }
                                 catch (Exception ex)
                                 {
-                                    CLog.Error("Storage", $"Erreur lors de la conversion en uint pour {property.Name}[{i}] : {ex.Message}");
+                                    CLog.Error("[Storage]", string.Format(L_E_STORAGE_UINT_ARRAY_CONVERSION, property.Name, i, ex.Message));
                                     array[i] = 0u;
                                 }
                             }
@@ -702,7 +712,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                         }
                         catch (Exception ex)
                         {
-                            CLog.Error("Storage", $"Erreur lors de la conversion en int pour {property.Name} : {ex.Message}");
+                            CLog.Error("[Storage]", string.Format(L_E_STORAGE_INT_CONVERSION, property.Name, ex.Message));
                             property.SetValue(allocated, 0);
                         }
                         break;
@@ -714,7 +724,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                         }
                         catch (Exception ex)
                         {
-                            CLog.Error("Storage", $"Erreur lors de la conversion en string pour {property.Name} : {ex.Message}");
+                            CLog.Error("[Storage]", string.Format(L_E_STORAGE_STRING_CONVERSION, property.Name, ex.Message));
                             property.SetValue(allocated, string.Empty);
                         }
                         break;
@@ -728,7 +738,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                             }
                             catch (Exception ex)
                             {
-                                CLog.Error("Storage", $"Erreur lors de la conversion en float pour {property.Name} : {ex.Message}");
+                                CLog.Error("[Storage]", string.Format(L_E_STORAGE_FLOAT_CONVERSION, property.Name, ex.Message));
                                 property.SetValue(allocated, 0f);
                             }
                         }
@@ -748,19 +758,22 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                         }
                         catch (Exception ex)
                         {
-                            CLog.Error("Storage", $"Erreur lors de la conversion en byte pour {property.Name} : {ex.Message}");
+                            CLog.Error("[Storage]", string.Format(L_E_STORAGE_BYTE_CONVERSION, property.Name, ex.Message));
                             property.SetValue(allocated, (byte)0);
                         }
                         break;
 
+                    case "x": // colonne ignorée
+                        break;
+
                     default:
-                        CLog.Warning("Storage", $"Format de champ inconnu : {dbFieldAttribute.Format}");
+                        CLog.Warning("[Storage]", string.Format(L_W_STORAGE_UNKNOWN_FIELD_FORMAT, dbFieldAttribute.Format));
                         break;
                 }
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'affectation de la propriété {property.Name} à l'index {fieldIndex} : {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PROPERTY_ASSIGNMENT, property.Name, fieldIndex, ex.Message));
             }
 
             fieldIndex++;
@@ -776,238 +789,153 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             return;
 
         var cacheEntry = ReflectionCache.GetOrCreate(typeof(T));
-        // Itérer directement sur les infos DbField (attribution + setter) en array pour accès O(1)
         var dbFieldInfos = cacheEntry.DbFieldInfos;
+        int fieldCount = reader.FieldCount;
         int fieldIndex = 0;
 
         foreach (var fieldInfo in dbFieldInfos)
         {
             var property = fieldInfo.Property;
-            var dbFieldAttribute = fieldInfo.Attribute;
+            var format = fieldInfo.Attribute.Format;
             var setter = fieldInfo.Setter;
+            Type propertyType = property.PropertyType;
+            // Les tableaux consomment Length colonnes consécutives.
+            int width = propertyType.IsArray ? Math.Max(fieldInfo.Attribute.Length, 1) : 1;
+
+            if (fieldIndex >= fieldCount)
+            {
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_FIELD_INDEX_OUT_OF_BOUNDS, fieldIndex));
+                break;
+            }
 
             try
             {
-                if (fieldIndex >= reader.FieldCount)
+                switch (format)
                 {
-                    CLog.Error("Storage", $"Index de champ hors limites : {fieldIndex}");
-                    break;
-                }
-
-                // Lecture directe depuis reader sans allocations intermediate 
-                object value = reader.IsDBNull(fieldIndex) ? null : reader.GetValue(fieldIndex);
-
-                switch (dbFieldAttribute.Format)
-                {
+                    case "u" when propertyType == typeof(uint[]):
+                    {
+                        var array = new uint[width];
+                        for (int i = 0; i < width && fieldIndex + i < fieldCount; i++)
+                            array[i] = ConvertToUInt32(ReadValue(reader, fieldIndex + i));
+                        setter?.Invoke(allocated, array);
+                        break;
+                    }
                     case "u":
-                        if (property.PropertyType == typeof(uint))
-                        {
-                            try
-                            {
-                                // Conversion sûre comme Field.GetUInt32() : retourne 0 pour les valeurs invalides
-                                uint uintValue = 0;
-                                if (value != null)
-                                {
-                                    if (value is uint u)
-                                        uintValue = u;
-                                    else if (value is int i && i >= 0)
-                                        uintValue = (uint)i;
-                                    else if (value is long l && l >= 0 && l <= uint.MaxValue)
-                                        uintValue = (uint)l;
-                                    else if (value is short s && s >= 0)
-                                        uintValue = (uint)s;
-                                    else if (value is byte b)
-                                        uintValue = b;
-                                    else if (value is string str && !string.IsNullOrWhiteSpace(str))
-                                    {
-                                        if (uint.TryParse(str.Trim(), out uint parsed))
-                                            uintValue = parsed;
-                                    }
-                                }
-                                // Utiliser le setter compilé - ~100x plus rapide que SetValue()
-                                if (setter != null)
-                                    setter(allocated, uintValue);
-                            }
-                            catch (Exception ex)
-                            {
-                                CLog.Error("Storage", $"Erreur lors de la conversion en uint pour {property.Name} : {ex.Message}");
-                                if (setter != null)
-                                    setter(allocated, 0u);
-                            }
-                        }
-                        else if (property.PropertyType == typeof(uint[]))
-                        {
-                            uint[] array = new uint[dbFieldAttribute.Length];
-                            for (int i = 0; i < dbFieldAttribute.Length; i++)
-                            {
-                                if (fieldIndex + i >= reader.FieldCount)
-                                {
-                                    CLog.Error("Storage", $"Index de tableau hors limites : {fieldIndex + i}");
-                                    break;
-                                }
-                                try
-                                {
-                                    object arrayValue = reader.IsDBNull(fieldIndex + i) ? null : reader.GetValue(fieldIndex + i);
-                                    uint uintValue = 0;
-                                    if (arrayValue != null)
-                                    {
-                                        if (arrayValue is uint u)
-                                            uintValue = u;
-                                        else if (arrayValue is int i_val && i_val >= 0)
-                                            uintValue = (uint)i_val;
-                                        else if (arrayValue is long l && l >= 0 && l <= uint.MaxValue)
-                                            uintValue = (uint)l;
-                                        else if (arrayValue is short s && s >= 0)
-                                            uintValue = (uint)s;
-                                        else if (arrayValue is byte b)
-                                            uintValue = b;
-                                        else if (arrayValue is string str && !string.IsNullOrWhiteSpace(str))
-                                        {
-                                            if (uint.TryParse(str.Trim(), out uint parsed))
-                                                uintValue = parsed;
-                                        }
-                                    }
-                                    array[i] = uintValue;
-                                }
-                                catch (Exception ex)
-                                {
-                                    CLog.Error("Storage", $"Erreur lors de la conversion en uint pour {property.Name}[{i}] : {ex.Message}");
-                                    array[i] = 0u;
-                                }
-                            }
-                            property.SetValue(allocated, array);
-                            fieldIndex += dbFieldAttribute.Length - 1;
-                        }
+                        setter?.Invoke(allocated, ConvertToUInt32(ReadValue(reader, fieldIndex)));
                         break;
-
+                    case "i" when propertyType == typeof(int[]):
+                    {
+                        var array = new int[width];
+                        for (int i = 0; i < width && fieldIndex + i < fieldCount; i++)
+                            array[i] = ConvertToInt32(ReadValue(reader, fieldIndex + i));
+                        setter?.Invoke(allocated, array);
+                        break;
+                    }
                     case "i":
-                        try
-                        {
-                            // Conversion sûre comme Field.GetInt32()
-                            int intValue = 0;
-                            if (value != null)
-                            {
-                                if (value is int i)
-                                    intValue = i;
-                                else if (value is long l && l >= int.MinValue && l <= int.MaxValue)
-                                    intValue = (int)l;
-                                else if (value is short s)
-                                    intValue = s;
-                                else if (value is byte b)
-                                    intValue = b;
-                                else if (value is string str && !string.IsNullOrWhiteSpace(str))
-                                {
-                                    if (int.TryParse(str.Trim(), out int parsed))
-                                        intValue = parsed;
-                                }
-                            }
-                            // Utiliser le setter compilé
-                            if (setter != null)
-                                setter(allocated, intValue);
-                        }
-                        catch (Exception ex)
-                        {
-                            CLog.Error("Storage", $"Erreur lors de la conversion en int pour {property.Name} : {ex.Message}");
-                            if (setter != null)
-                                setter(allocated, 0);
-                        }
+                        setter?.Invoke(allocated, ConvertToInt32(ReadValue(reader, fieldIndex)));
                         break;
-
-                    case "s":
-                        try
-                        {
-                            var strValue = value == null ? string.Empty : value.ToString();
-                            if (setter != null)
-                                setter(allocated, strValue);
-                        }
-                        catch (Exception ex)
-                        {
-                            CLog.Error("Storage", $"Erreur lors de la conversion en string pour {property.Name} : {ex.Message}");
-                            if (setter != null)
-                                setter(allocated, string.Empty);
-                        }
+                    case "f" when propertyType == typeof(float[]):
+                    {
+                        var array = new float[width];
+                        for (int i = 0; i < width && fieldIndex + i < fieldCount; i++)
+                            array[i] = ConvertToSingle(ReadValue(reader, fieldIndex + i));
+                        setter?.Invoke(allocated, array);
                         break;
-
+                    }
                     case "f":
-                        if (property.PropertyType == typeof(float))
-                        {
-                            try
-                            {
-                                // Conversion sûre comme Field.GetFloat()
-                                float floatValue = 0f;
-                                if (value != null)
-                                {
-                                    if (value is float f)
-                                        floatValue = f;
-                                    else if (value is double d)
-                                        floatValue = (float)d;
-                                    else if (value is int i)
-                                        floatValue = i;
-                                    else if (value is long l)
-                                        floatValue = l;
-                                    else if (value is string str && !string.IsNullOrWhiteSpace(str))
-                                    {
-                                        if (float.TryParse(str.Trim(), out float parsed))
-                                            floatValue = parsed;
-                                    }
-                                }
-                                // Utiliser le setter compilé
-                                if (setter != null)
-                                    setter(allocated, floatValue);
-                            }
-                            catch (Exception ex)
-                            {
-                                CLog.Error("Storage", $"Erreur lors de la conversion en float pour {property.Name} : {ex.Message}");
-                                if (setter != null)
-                                    setter(allocated, 0f);
-                            }
-                        }
+                        setter?.Invoke(allocated, ConvertToSingle(ReadValue(reader, fieldIndex)));
                         break;
-
+                    case "s":
+                        setter?.Invoke(allocated, Convert.ToString(ReadValue(reader, fieldIndex), CultureInfo.InvariantCulture) ?? string.Empty);
+                        break;
                     case "c":
-                        try
-                        {
-                            // Conversion sûre comme Field.GetUInt8()
-                            byte byteValue = 0;
-                            if (value != null)
-                            {
-                                if (value is byte b)
-                                    byteValue = b;
-                                else if (value is int i && i >= 0 && i <= byte.MaxValue)
-                                    byteValue = (byte)i;
-                                else if (value is short s && s >= 0 && s <= byte.MaxValue)
-                                    byteValue = (byte)s;
-                                else if (value is long l && l >= 0 && l <= byte.MaxValue)
-                                    byteValue = (byte)l;
-                                else if (value is string str && !string.IsNullOrWhiteSpace(str))
-                                {
-                                    if (byte.TryParse(str.Trim(), out byte parsed))
-                                        byteValue = parsed;
-                                }
-                            }
-                            // Utiliser le setter compilé
-                            if (setter != null)
-                                setter(allocated, byteValue);
-                        }
-                        catch (Exception ex)
-                        {
-                            CLog.Error("Storage", $"Erreur lors de la conversion en byte pour {property.Name} : {ex.Message}");
-                            if (setter != null)
-                                setter(allocated, (byte)0);
-                        }
+                        setter?.Invoke(allocated, (byte)ConvertToUInt32(ReadValue(reader, fieldIndex)));
                         break;
-
+                    case "x": // colonne ignorée
+                        break;
                     default:
-                        CLog.Warning("Storage", $"Format de champ inconnu : {dbFieldAttribute.Format}");
+                        CLog.Warning("[Storage]", string.Format(L_W_STORAGE_UNKNOWN_FIELD_FORMAT, format));
                         break;
                 }
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'affectation de la propriété {property.Name} à l'index {fieldIndex} : {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PROPERTY_ASSIGNMENT, property.Name, fieldIndex, ex.Message));
             }
 
-            fieldIndex++;
+            fieldIndex += width;
+        }
+    }
+
+    private static object ReadValue(dynamic reader, int index)
+    {
+        object value = reader.IsDBNull(index) ? null : reader.GetValue(index);
+        return value is DBNull ? null : value;
+    }
+
+    private static uint ConvertToUInt32(object value)
+    {
+        if (!TryConvertToDecimal(value, out decimal number))
+            return 0;
+        // Les colonnes signées (ex. -1 pour allowableclass) sont réinterprétées sur 32 bits.
+        if (number < 0)
+            return unchecked((uint)(int)Math.Max(decimal.Truncate(number), int.MinValue));
+        return number > uint.MaxValue ? uint.MaxValue : (uint)number;
+    }
+
+    private static int ConvertToInt32(object value)
+    {
+        if (!TryConvertToDecimal(value, out decimal number))
+            return 0;
+        if (number > int.MaxValue)
+            return number <= uint.MaxValue ? unchecked((int)(uint)number) : int.MaxValue;
+        return number < int.MinValue ? int.MinValue : (int)number;
+    }
+
+    private static float ConvertToSingle(object value)
+    {
+        if (value == null)
+            return 0f;
+        try
+        {
+            return value is string str
+                ? float.TryParse(str.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ? parsed : 0f
+                : Convert.ToSingle(value, CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+        {
+            return 0f;
+        }
+    }
+
+    private static bool TryConvertToDecimal(object value, out decimal number)
+    {
+        number = 0;
+        try
+        {
+            switch (value)
+            {
+                case null:
+                    return false;
+                case bool b:
+                    number = b ? 1 : 0;
+                    return true;
+                case string str:
+                    return decimal.TryParse(str.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out number);
+                case float or double:
+                    double d = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                    if (double.IsNaN(d) || double.IsInfinity(d))
+                        return false;
+                    number = (decimal)Math.Clamp(d, (double)decimal.MinValue, (double)decimal.MaxValue);
+                    return true;
+                default:
+                    number = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                    return true;
+            }
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+        {
+            return false;
         }
     }
 
@@ -1061,7 +989,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
 
         if (SLogonSQL.DatabaseType == 0)
         {
-            CLog.Error("Storage", "Database type is not set. Cannot load data.");
+            CLog.Error("[Storage]", L_E_STORAGE_DB_TYPE_NOT_SET);
             return;
         }
 
@@ -1072,7 +1000,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
         }
         catch (Exception ex)
         {
-            CLog.Error("Storage", $"Erreur lors de l'ouverture de la connexion pour {indexName}: {ex.Message}");
+            CLog.Error("[Storage]", string.Format(L_E_STORAGE_CONNECTION_OPEN, indexName, ex.Message));
             return;
         }
 
@@ -1091,17 +1019,17 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                     max = reader.GetInt32(0) + 1;
                     if (max > STORAGE_ARRAY_MAX)
                     {
-                        CLog.Warning("Storage", $"La table '{indexName}' a un maximum d'entrée de {max}, qui dépasse {STORAGE_ARRAY_MAX}. Les entrées au-delà de {STORAGE_ARRAY_MAX} ne seront pas chargées.");
+                        CLog.Warning("[Storage]", string.Format(L_W_STORAGE_MAX_EXCEEDS_LIMIT, indexName, max, STORAGE_ARRAY_MAX, STORAGE_ARRAY_MAX));
                         max = STORAGE_ARRAY_MAX;
                     }
                 }
                 _storage.Setup(max);
                 swMax.Stop();
-                CLog.Debug("Storage", $"SELECT MAX pour {indexName} : {swMax.ElapsedMilliseconds}ms");
+                CLog.Debug("[Storage]", string.Format(L_D_STORAGE_SELECT_MAX, indexName, swMax.ElapsedMilliseconds));
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de la récupération du MAX(entry) pour {indexName}: {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_MAX_ENTRY_RETRIEVAL, indexName, ex.Message));
                 return;
             }
         }
@@ -1120,11 +1048,11 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             {
                 if (reader.FieldCount > cols)
                 {
-                    CLog.Warning("Storage", $"Format invalide dans {indexName} ({cols}/{reader.FieldCount}), chargement quand même car nous avons assez de données.");
+                    CLog.Warning("[Storage]", string.Format(L_W_STORAGE_INVALID_FORMAT_CONTINUE, indexName, cols, reader.FieldCount));
                 }
                 else
                 {
-                    CLog.Error("Storage", $"Format invalide dans {indexName} ({cols}/{reader.FieldCount}), pas assez de données pour continuer.");
+                    CLog.Error("[Storage]", string.Format(L_E_STORAGE_INVALID_FORMAT, indexName, cols, reader.FieldCount));
                     return;
                 }
             }
@@ -1148,18 +1076,18 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                         if (count % logInterval == 0 && swLoad.ElapsedMilliseconds > 0)
                         {
                             double itemsPerSec = (count * 1000.0) / swLoad.ElapsedMilliseconds;
-                            CLog.Debug("Storage", $"{indexName}: {count} entrées chargées ({itemsPerSec:F0} items/sec)");
+                            CLog.Debug("[Storage]", string.Format(L_D_STORAGE_LOAD_PROGRESS, indexName, count, itemsPerSec));
                         }
                     }
                     else
                     {
-                        CLog.Warning("Storage", $"Échec de l'allocation de l'entrée {entry} dans {indexName}.");
+                        CLog.Warning("[Storage]", string.Format(L_W_STORAGE_ENTRY_ALLOCATION_FAILED, entry, indexName));
                     }
                 }
                 catch (Exception ex)
                 {
-                    CLog.Error("Storage", $"Erreur lors du chargement d'une entrée dans {indexName}: {ex.Message}");
-                    CLog.Error("Storage", ex.StackTrace);
+                    CLog.Error("[Storage]", string.Format(L_E_STORAGE_ENTRY_LOAD, indexName, ex.Message));
+                    CLog.Error("[Storage]", ex.StackTrace);
                 }
             }
             swLoad.Stop();
@@ -1167,7 +1095,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
         
         sw.Stop();
         double totalItemsPerSec = count > 0 ? (count * 1000.0) / sw.ElapsedMilliseconds : 0;
-        CLog.Notice("Storage", $"{count} entrées chargées depuis {indexName} en {sw.ElapsedMilliseconds}ms ({totalItemsPerSec:F0} items/sec).");
+        CLog.Notice("[Storage]", string.Format(L_N_STORAGE_ENTRIES_LOADED, count, indexName, sw.ElapsedMilliseconds, totalItemsPerSec));
     }
 
     private static void CallParseMethods(object obj)
@@ -1189,7 +1117,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'appel de ParseStats: {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PARSE_STATS, ex.Message));
             }
         }
 
@@ -1202,7 +1130,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'appel de ParseDamage: {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PARSE_DAMAGE, ex.Message));
             }
         }
 
@@ -1215,7 +1143,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'appel de ParseSpells: {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PARSE_SPELLS, ex.Message));
             }
         }
 
@@ -1228,7 +1156,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             }
             catch (Exception ex)
             {
-                CLog.Error("Storage", $"Erreur lors de l'appel de ParseSockets: {ex.Message}");
+                CLog.Error("[Storage]", string.Format(L_E_STORAGE_PARSE_SOCKETS, ex.Message));
             }
         }
     }
@@ -1242,7 +1170,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
         // Vérifiez que le type de base de données est défini
         if (SLogonSQL.DatabaseType == 0)
         {
-            CLog.Error("Storage", "Database type is not set. Cannot load data.");
+            CLog.Error("[Storage]", "Database type is not set. Cannot load data.");
             return;
         }
 
@@ -1255,13 +1183,13 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
         {
             using (var command = SLogonSQL.CreateCommand($"SELECT MAX(entry) FROM {indexName}", connection))
             {
-                using SqlDataReader reader = command.ExecuteReader();
+                using var reader = command.ExecuteReader();
                 if (reader.Read())
                 {
                     max = reader.GetInt32(0) + 1;
                     if (max > STORAGE_ARRAY_MAX)
                     {
-                        CLog.Error("Storage", $"The table, '{indexName}', has a maximum entry of {max}, which is less {STORAGE_ARRAY_MAX}. Any items higher than {STORAGE_ARRAY_MAX} will not be loaded.");
+                        CLog.Error("[Storage]", $"The table, '{indexName}', has a maximum entry of {max}, which is less {STORAGE_ARRAY_MAX}. Any items higher than {STORAGE_ARRAY_MAX} will not be loaded.");
                         max = STORAGE_ARRAY_MAX;
                     }
                 }
@@ -1277,11 +1205,11 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             {
                 if (reader.FieldCount > cols)
                 {
-                    CLog.Warning("Storage", $"Invalid format in {indexName} ({cols}/{reader.FieldCount}), loading anyway because we have enough data");
+                    CLog.Warning("[Storage]", $"Invalid format in {indexName} ({cols}/{reader.FieldCount}), loading anyway because we have enough data");
                 }
                 else
                 {
-                    CLog.Error("Storage", $"Invalid format in {indexName} ({cols}/{reader.FieldCount}), not enough data to proceed.");
+                    CLog.Error("[Storage]", $"Invalid format in {indexName} ({cols}/{reader.FieldCount}), not enough data to proceed.");
                     return;
                 }
             }
@@ -1296,18 +1224,18 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
                     LoadBlockFromReader(reader, allocated);
                 }
             }
-            CLog.Notice("Storage", $"{reader.RecordsAffected} entries loaded from table {indexName}.");
+            CLog.Notice("[Storage]", $"{reader.RecordsAffected} entries loaded from table {indexName}.");
         }
     }
 
     public override void Reload()
     {
-        CLog.Notice("Storage", $"Reloading database cache from `{_indexName}`...");
+        CLog.Notice("[Storage]", $"Reloading database cache from `{_indexName}`...");
 
         // Vérifiez que le type de base de données est défini
         if (SLogonSQL.DatabaseType == 0)
         {
-            CLog.Error("Storage", "Database type is not set. Cannot load data.");
+            CLog.Error("[Storage]", "Database type is not set. Cannot load data.");
             return;
         }
 
@@ -1340,7 +1268,7 @@ public class SQLStorage<T, StorageType> : Storage<T, StorageType> where T : new(
             using var reader = command.ExecuteReader();
             if (reader.FieldCount != cols)
             {
-                CLog.Error("Storage", $"Invalid format in {_indexName} ({cols}/{reader.FieldCount}).");
+                CLog.Error("[Storage]", $"Invalid format in {_indexName} ({cols}/{reader.FieldCount}).");
                 return;
             }
 
